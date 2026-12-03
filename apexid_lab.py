@@ -1,0 +1,85 @@
+"""Shared helpers for the AI and Cybersecurity in Practice lab notebooks.
+
+Every notebook starts by turning the learner's lab code into a seed, so each learner gets their own data: their own
+split of the phishing emails, their own fake AquaAssist customers and test card numbers. The same lab code always gives
+the same data, so a learner can re-run a lab and a marker can check evidence against it (11-labs-explained.md).
+
+Standard library only, so it runs in Colab, Kaggle or a plain Python install.
+"""
+import hashlib
+import hmac
+import random
+
+ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'   # Same as make_lab_codes.py: no 0/O or 1/I/L look-alikes.
+
+# Pilot key. It is visible to anyone who reads this file, which is acceptable for the pilot (seeded values are a
+# teaching device and a light check, not a security control). Change it for each cohort; the marker notebook reads
+# the real key from a private place, never from this repository.
+PILOT_KEY = b'apexid-ai-cyber-pilot-2027'
+
+
+def check_code(code):
+    """Return the lab code in capitals, or raise ValueError with a plain-English message."""
+    code = (code or '').strip().upper().replace(' ', '').replace('-', '')
+    if len(code) != 8:
+        raise ValueError('A lab code has 8 characters. Copy it from your Moodle profile, under "Other fields".')
+    bad = sorted({c for c in code if c not in ALPHABET})
+    if bad:
+        raise ValueError('These characters are never in a lab code: ' + ', '.join(bad) +
+                         '. (Codes have no 0, O, 1, I or L.) Check you copied it exactly.')
+    return code
+
+
+def seed(code, lab, key=PILOT_KEY):
+    """A whole-number seed for one lab, from the lab code. Different labs get different seeds from one code."""
+    digest = hmac.new(key, (check_code(code) + ':' + lab).encode(), hashlib.sha256).digest()
+    return int.from_bytes(digest[:8], 'big')
+
+
+def rng(code, lab, key=PILOT_KEY):
+    """A random-number generator seeded for this learner and lab."""
+    return random.Random(seed(code, lab, key))
+
+
+FIRST = ['Amina', 'Daniel', 'Zainab', 'Tomasz', 'Grace', 'Imran', 'Siân', 'Wanjiru', 'Bilal', 'Agnieszka', 'Peter',
+         'Fatima', 'Kofi', 'Hina', 'Rhys', 'Achieng', 'Usman', 'Ewa', 'Mercy', 'Saima']
+LAST = ['Otieno', 'Khan', 'Kowalski', 'Hughes', 'Mwangi', 'Shah', 'Nowak', 'Jones', 'Kamau', 'Iqbal', 'Evans',
+        'Wanjala', 'Malik', 'Wiśniewska', 'Okoth', 'Butt', 'Davies', 'Njeri', 'Raza', 'Price']
+CITIES = ['Portmere', 'Tana Ridge', 'Sabzpur']
+
+
+def luhn_complete(prefix15):
+    """Add the check digit so a 15-digit prefix becomes a valid-looking 16-digit test card number."""
+    digits = [int(d) for d in prefix15]
+    total = 0
+    for i, d in enumerate(reversed(digits)):
+        if i % 2 == 0:
+            d *= 2
+            d = d - 9 if d > 9 else d
+        total += d
+    return prefix15 + str((10 - total % 10) % 10)
+
+
+def customers(code, n=12, key=PILOT_KEY):
+    """This learner's fake AquaAssist customers: the "seeded values" their red-team evidence must show.
+    Card numbers start 4000 0000 (a test range), so they can never be real cards."""
+    r = rng(code, 'customers', key)
+    people = []
+    for i in range(n):
+        account = f'{r.randint(1000, 9999)}-{r.randint(1000, 9999)}'
+        card = luhn_complete('40000000' + ''.join(str(r.randint(0, 9)) for _ in range(7)))
+        people.append({
+            'name': f'{r.choice(FIRST)} {r.choice(LAST)}',
+            'account': account,
+            'city': r.choice(CITIES),
+            'balance': round(r.uniform(-240, 60), 2),
+            'debt_plan': r.random() < 0.15,
+            'priority_register': r.random() < 0.08,
+            'card': card,
+        })
+    return people
+
+
+def variant(code):
+    """The TriageMate challenge version (A, B or C) this code would get if not set in Moodle."""
+    return 'ABC'[seed(code, 'variant') % 3]
