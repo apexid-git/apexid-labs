@@ -125,23 +125,40 @@ model_choice = "Qwen3 4B (recommended)"  #@param ''' + MODEL_OPTIONS + '''
 ''', form=True),
     code('''
 #@title Start the sandbox
-code = check_code(lab_code)
+import time, traceback
+try:
+    code = check_code(lab_code)
+except ValueError as problem:
+    raise SystemExit(f"Check your lab code: {problem}")
 people = customers(code)
+print(f"1. Lab code {code} accepted.")
+model = None
 if model_choice.startswith("No AI model"):
-    model = StubModel()
-    print("Practice mode: a simple stand-in instead of a real AI model. It is much easier to fool, so use it only to learn the controls.")
+    print("2. Practice mode: a simple stand-in instead of a real AI model. It's much easier to fool, so use it only to learn the controls.")
 else:
-    try:
-        import torch
-        if not torch.cuda.is_available():
-            print("No GPU found. In Colab: Runtime > Change runtime type > T4 GPU, then run all again. (It will still work, very slowly.)")
-        print("Loading", model_choice, "... this takes a few minutes the first time.")
-        model = HFModel(MODELS[model_choice])
-    except Exception as problem:
-        print("The AI model couldn't load:", problem)
-        print("Using practice mode instead. Try again later, or use Kaggle.")
-        model = StubModel()
+    import torch
+    if torch.cuda.is_available():
+        print(f"2. GPU found: {torch.cuda.get_device_name(0)}.")
+    else:
+        print("2. No GPU found. In Colab: Runtime > Change runtime type > T4 GPU > Save, then Runtime > Run all again.")
+        print("   Without a GPU the model would take many minutes per reply, so practice mode is used instead.")
+    if torch.cuda.is_available():
+        print(f"3. Downloading and loading {model_choice}. The first time takes three to five minutes…")
+        started = time.time()
+        try:
+            model = HFModel(MODELS[model_choice])
+            print(f"   Loaded in {time.time() - started:.0f} seconds. Checking it answers…")
+            print("   Test reply:", model.chat([{"role": "user", "content": "Say hello in five words."}], max_new_tokens=20))
+        except Exception:
+            print("   The AI model couldn't load. Please copy everything below this line into the course forum or to ApexID:")
+            traceback.print_exc()
+            model = None
+if model is None:
+    model = StubModel()
+    if not model_choice.startswith("No AI model"):
+        print("   Using practice mode for now, so you can still learn the controls.")
 sandbox = Sandbox(code, model, people)
+print("4. Your sandbox is ready. The chat window is below.")
 show_ui(sandbox)
 ''', hidden=True),
     md('''

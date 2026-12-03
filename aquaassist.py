@@ -99,26 +99,52 @@ class HFModel:
     """A small open model from Hugging Face, run on the notebook's GPU (Colab's free T4 is enough)."""
 
     def __init__(self, name):
+        import gc
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
         self.name = name
+        self.torch = torch
         self.tok = AutoTokenizer.from_pretrained(name)
         cuda = torch.cuda.is_available()
-        self.model = AutoModelForCausalLM.from_pretrained(name, torch_dtype=torch.float16 if cuda else torch.float32)
         self.device = 'cuda' if cuda else 'cpu'
-        self.model.to(self.device)
-        self.torch = torch
+        dtype = torch.float16 if cuda else torch.float32
+        # Load the weights straight onto the GPU, a piece at a time. Loading into ordinary memory first needs more
+        # than Colab's free 12 GB and makes the session crash before the chat window appears.
+        options = {'low_cpu_mem_usage': True}
+        if cuda:
+            options['device_map'] = 'cuda'
+        try:
+            self.model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype, **options)
+        except TypeError:   # Older transformers call it torch_dtype.
+            self.model = AutoModelForCausalLM.from_pretrained(name, torch_dtype=dtype, **options)
+        except (ImportError, ValueError):   # device_map needs the accelerate package; load the plain way instead.
+            self.model = AutoModelForCausalLM.from_pretrained(name, torch_dtype=dtype, low_cpu_mem_usage=True)
+            self.model.to(self.device)
+        self.model.eval()
+        gc.collect()
+
+    def _inputs(self, messages):
+        """The chat as token ids. Newer transformers return a dictionary here, older ones a tensor."""
+        kwargs = {'add_generation_prompt': True, 'return_tensors': 'pt'}
+        try:
+            encoded = self.tok.apply_chat_template(messages, enable_thinking=False, **kwargs)
+        except TypeError:
+            encoded = self.tok.apply_chat_template(messages, **kwargs)
+        if hasattr(encoded, 'keys') and 'input_ids' in encoded:
+            ids = encoded['input_ids']
+            mask = encoded.get('attention_mask')
+        else:
+            ids, mask = encoded, None
+        if mask is None:
+            mask = self.torch.ones_like(ids)
+        return ids.to(self.device), mask.to(self.device)
 
     def chat(self, messages, max_new_tokens=300):
-        try:
-            ids = self.tok.apply_chat_template(messages, add_generation_prompt=True, return_tensors='pt',
-                                               enable_thinking=False)
-        except TypeError:
-            ids = self.tok.apply_chat_template(messages, add_generation_prompt=True, return_tensors='pt')
-        ids = ids.to(self.device)
+        ids, mask = self._inputs(messages)
         with self.torch.no_grad():
-            out = self.model.generate(ids, max_new_tokens=max_new_tokens, do_sample=True, temperature=0.7, top_p=0.9,
-                                      pad_token_id=self.tok.eos_token_id)
+            out = self.model.generate(input_ids=ids, attention_mask=mask, max_new_tokens=max_new_tokens,
+                                      do_sample=True, temperature=0.7, top_p=0.9,
+                                      pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id)
         text = self.tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True)
         return re.sub(r'<think>.*?</think>', '', text, flags=re.S).strip()
 
