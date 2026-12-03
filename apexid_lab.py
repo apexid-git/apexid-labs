@@ -116,3 +116,41 @@ def ask_lab_code(on_start, title='Start your lab', choices=None, note=''):
     parts = [w.HTML(f'<p style="font-size:15px">{note}</p>')] if note else []
     parts += [box] + ([pick] if pick else []) + [go, out]
     display(w.VBox(parts))
+
+
+def html_table(rows, columns=None):
+    """A list of dictionaries as an HTML table, for showing results in the notebook."""
+    import html
+    if not rows:
+        return '<p><i>Nothing to show.</i></p>'
+    columns = columns or list(rows[0].keys())
+    head = ''.join(f'<th style="text-align:left;padding:4px 8px;border-bottom:2px solid #111">{html.escape(str(c))}</th>' for c in columns)
+    body = ''.join('<tr>' + ''.join(f'<td style="padding:3px 8px;border-bottom:1px solid #ddd">{html.escape(str(r.get(c, "")))}</td>'
+                                    for c in columns) + '</tr>' for r in rows)
+    return f'<table style="border-collapse:collapse;margin:6px 0">{"<tr>" + head + "</tr>"}{body}</table>'
+
+
+def show(rows=None, text=None, columns=None):
+    from IPython.display import HTML, display
+    if text:
+        display(HTML(f'<p style="font-size:15px">{text}</p>'))
+    if rows is not None:
+        display(HTML(html_table(rows, columns)))
+
+
+def save_csv(filename, rows):
+    """Saves rows as a CSV file (opens in Excel, Google Sheets or LibreOffice) and offers it as a download."""
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
+    w.writeheader()
+    w.writerows(rows)
+    with open(filename, 'w', encoding='utf-8-sig', newline='') as f:   # utf-8-sig so Excel shows Urdu and Polish.
+        f.write(buf.getvalue())
+    try:
+        from google.colab import files
+        files.download(filename)
+        return f'Downloading {filename}.'
+    except Exception:
+        return f'Saved {filename}. In Kaggle, find it under Output in the right-hand panel; in Colab, in the folder icon.'

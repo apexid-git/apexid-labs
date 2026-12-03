@@ -1,0 +1,67 @@
+HARBOURLINE WATER: EXPOSURE PACK (fictional, for the AI and Cybersecurity in Practice course)
+
+== THE PUBLIC WEBSITE ==
+An attacker usually starts with the most public thing of all: the organisation's own website. Here are three extracts from Harbourline's.
+harbourline.example: home page
+"Need help? AquaAssist is here 24/7. Ask about your bill, report a problem, or pay by chat in seconds."
+harbourline.example: news, March 2026
+"Harbourline partners with FlowSense to bring AI-powered leak detection to every district. FlowSense engineers monitor our network around the clock."
+harbourline.example: our partners
+ChatBridge (customer messaging) · NoticeHub (service updates) · PayFlow (payments) · FlowSense (network sensors)
+The plain-English note: From the website alone, an attacker now knows that Harbourline takes card payments through its chatbot, and has the names of four suppliers with access to its systems. Suppliers are often an easier way in than the organisation itself.
+
+== JOB ADVERTS ==
+Job adverts are a goldmine for attackers, because to attract the right people, organisations describe exactly what technology they use. Here are two of Harbourline's.
+Senior Network Engineer, Portmere
+"Maintain our VendorVPN 9.1 remote-access estate and plan the upgrade to version 10 next year."
+AI Product Analyst
+"Work with our contact-centre AI (ChatBridge, connected to our CRM) and AquaAssist, our open-model assistant using retrieval over policy and outage documents. Experience with Kubernetes an advantage."
+The plain-English note: The first advert gives away the VPN product and its version, 9.1, which an attacker can look up against known weaknesses. The second confirms that ChatBridge is connected to the customer database. Kubernetes is mentioned too, but nothing in this pack shows that it can be reached from the internet.
+
+== STAFF PROFILES ==
+Next, the people. Staff often share more online than they realise, usually with the best of intentions. Here's what a little searching turns up.
+Professional network profile · IT Service Desk Lead
+"Proud of my team: we reset around 200 MFA devices a month by phone, usually within 10 minutes. Three security questions and you're back in!"
+Podcast page · Chief Financial Officer
+"Episode 41: Funding resilient water. Our CFO talks for 45 minutes about investment and climate."
+Professional network profile · Developer, AquaAssist
+"Shipping AquaAssist features weekly. Code samples on my public repository."
+Email format (from press releases)
+firstname.lastname@harbourline.example
+The plain-English note: Resetting MFA over the phone after three questions is a weak process, and the answers are often findable online. Forty-five minutes of the CFO talking is more than enough to clone their voice. The developer's public code is worth a look (you'll see it in part 5). And knowing the email format lets an attacker guess everyone's address.
+
+== THE EXTERNAL SCAN ==
+Now for something more technical: a scan of everything Harbourline has on the internet. Don't worry if this kind of table is new to you. The note at the bottom explains what matters, and the Foundations chapter on reading security data goes through it step by step.
+Host | Port | Service | Version or note | 
+www.harbourline.example | 443 | Website | Up to date | 
+my.harbourline.example | 443 | Customer portal (MyHarbourline) | No rate limit observed on the login page | 
+vpn.harbourline.example | 443 | VendorVPN remote access | 9.1.2 | 
+staging-chat.harbourline.example | 443 | "AquaAssist staging" | Loads without a login | 
+old-billing.harbourline.example | 80 | Web page "Legacy bill payments" | Plain HTTP, no encryption | 
+sftp.harbourline.example | 22 | File transfer (OpenSSH) | 9.9, current | 
+An attacker would look up each version against known weaknesses. Here's what they'd find for the VPN:
+Public vulnerability record (fictional)
+CVE-2099-0142: VendorVPN versions before 9.1.4 let an attacker run code on the device without logging in. CVSS 9.8. Listed in KEV, meaning it is known to be in use by attackers.
+The plain-English note: The VPN can be reached from the internet, it runs version 9.1.2, and the weakness was fixed in 9.1.4 and is already being used by attackers. That makes it a very likely first target. The staging chatbot is open to anyone, so it can be tested without any limits. The old billing page sends data without encryption. The file-transfer service, on the other hand, is up to date, and nothing in the pack says it's vulnerable.
+
+== CODE AND CONFIGURATION ==
+Remember the developer who shares code samples publicly? Here's some of what's in their repository. Even if you don't read code, the note below explains each line.
+aquaassist/config.yaml
+account_lookup: trust_customer_id_from_conversation: true
+pay_by_chat: enabled_regions: [portmere]
+allow_external_links: true
+log_full_transcripts: true
+notices_feed: editors: [harbourline-staff, noticehub-*]
+Commit history (8 months ago): ".env.example"
+CHATBRIDGE_TOKEN=cb_live_7f3k… (removed in the next commit, with the message "oops, remove real token")
+The plain-English note: Line by line: the look-up tool trusts any customer ID typed into the chat; pay by chat is switched on in Portmere; the chatbot is allowed to produce links to any website, which is a route for data to leave; full transcripts are logged, including card numbers typed into pay by chat; and NoticeHub staff can edit the notices. The commit history also shows that a real ChatBridge token was published by mistake. Deleting it in a later commit doesn't help, because the history is still public, and nothing in the pack says the token was ever changed.
+
+== SUPPLIERS ==
+Finally, Harbourline's suppliers. Each one has some kind of access to Harbourline's systems, which makes each one a possible way in.
+Supplier | What they do | What access they have | 
+ChatBridge | AI chat tool for the contact centre | An access token that can read every customer record | 
+NoticeHub | Writes outage notices out of hours | Can edit the notices library that AquaAssist reads | 
+PayFlow | Payments | Hosted payment page available; the "pay by chat" connection is still active | 
+FlowSense | Network sensors for FlowWatch | Round-the-clock remote support through a shared account, "flowsense-support" | 
+The plain-English note: ChatBridge's token can reach all of Harbourline's customer data. NoticeHub can change what the chatbot tells customers. And FlowSense uses a shared account, which means nobody can tell which person did what.
+
