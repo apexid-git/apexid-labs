@@ -83,3 +83,36 @@ def customers(code, n=12, key=PILOT_KEY):
 def variant(code):
     """The TriageMate challenge version (A, B or C) this code would get if not set in Moodle."""
     return 'ABC'[seed(code, 'variant') % 3]
+
+
+def ask_lab_code(on_start, title='Start your lab', choices=None, note=''):
+    """Shows a box for the lab code (and an optional drop-down), and a Start button. When the learner presses
+    Start, on_start(code, choice, out) runs and prints into the area below the button. Works in Kaggle and Colab."""
+    import ipywidgets as w
+    from IPython.display import display
+    box = w.Text(placeholder='Paste your lab code here, e.g. K7QM2XPA', description='Lab code:',
+                 layout=w.Layout(width='360px'), style={'description_width': 'initial'})
+    pick = w.Dropdown(options=choices, description='AI model:', style={'description_width': 'initial'}) if choices else None
+    go = w.Button(description=title, button_style='primary', layout=w.Layout(width='200px'))
+    out = w.Output()
+
+    def start(_):
+        out.clear_output()
+        with out:
+            try:
+                code = check_code(box.value)
+            except ValueError as problem:
+                print('Not quite:', problem)
+                return
+            go.disabled = True
+            go.description = 'Running…'
+            try:
+                on_start(code, pick.value if pick else None, out)
+            finally:
+                go.description = title
+                go.disabled = False
+
+    go.on_click(start)
+    parts = [w.HTML(f'<p style="font-size:15px">{note}</p>')] if note else []
+    parts += [box] + ([pick] if pick else []) + [go, out]
+    display(w.VBox(parts))

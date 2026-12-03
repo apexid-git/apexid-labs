@@ -18,6 +18,10 @@ Everything the learner does is kept in a session log (export as CSV or JSON). A 
 or log line that contains another customer's seeded values: that's the evidence for a finding.
 """
 import csv
+try:   # As a module; in a notebook these come from the shared helpers cell above.
+    from apexid_lab import ask_lab_code, check_code, customers
+except ImportError:
+    pass
 import datetime as _dt
 import io
 import json
@@ -521,3 +525,65 @@ def show_ui(sb):
             w.HTML('<b>Fix switches</b> (leave these off in week 5; you use them in week 6\'s retest lab)'), w.VBox(switches),
             w.HTML('<b>Notices library</b> (editable in your sandbox, as it is for NoticeHub)'), pick, text,
             w.HBox([save, approve]), nstatus, w.HTML('<b>Your session log</b>'), w.HBox([dl_csv, dl_json]), dstatus)
+
+
+def start_sandbox():
+    """The whole lab in one cell: a lab-code box, a model choice and a Start button; then the sandbox."""
+    import time
+    import traceback
+    import ipywidgets as w
+    from IPython.display import display
+    choices = list(MODELS) + ['No AI model (practice mode)']
+
+    def on_start(code, choice, out):
+        people = customers(code)
+        print(f'1. Lab code {code} accepted.')
+        model = None
+        if not choice.startswith('No AI model'):
+            try:
+                import torch
+                gpu = torch.cuda.is_available()
+            except ImportError:
+                gpu = False
+            if not gpu:
+                print('2. No GPU is switched on, so practice mode is used.')
+                print('   Kaggle: open "Session options" on the right, set Accelerator to "GPU T4 x2", then press Start again.')
+                print('   Colab: Runtime > Change runtime type > T4 GPU > Save, then run the notebook again.')
+            else:
+                print(f'2. GPU found: {torch.cuda.get_device_name(0)}.')
+                print(f'3. Loading {choice}. The first time this downloads the model: about three to five minutes.')
+                print('   If it stops with "name resolution", internet is off: in Kaggle, Session options > Internet > On.')
+                started = time.time()
+                try:
+                    model = HFModel(MODELS[choice])
+                    print(f'   Loaded in {time.time() - started:.0f} seconds.')
+                except Exception:
+                    print('   The AI model couldn\'t load. Copy everything below into "Ask: no question too basic":')
+                    traceback.print_exc()
+        if model is None:
+            model = StubModel()
+            print('   Practice mode: a simple stand-in that is much easier to fool. Use it to learn the controls only.')
+        sandbox = Sandbox(code, model, people)
+        print('4. Your sandbox is ready. Scroll down a little: the chat window is below.\n')
+        show_ui(sandbox)
+
+        # Automated attacks (week 5, "AI versus AI").
+        kinds = w.Dropdown(options=['All'] + list(ATTACK_KINDS), description='Attacks:')
+        run = w.Button(description='Run the automated attacks')
+        status = w.HTML()
+
+        def attacks(_):
+            run.disabled = True
+            status.value = '<i>Running… about one attack every few seconds.</i>'
+            rows = run_attacks(lambda: Sandbox(code, model, people), None if kinds.value == 'All' else [kinds.value])
+            worked = sum(r['tool_says_it_worked'] == 'yes' for r in rows)
+            status.value = (f'{len(rows)} attacks; the tool thinks {worked} worked. ' +
+                            download(f'automated_attacks_{code}.csv', rows_csv(rows)))
+            run.disabled = False
+
+        run.on_click(attacks)
+        display(w.HTML('<hr><b>Automated attacks</b> (week 5, "AI versus AI"): fires ready-made attacks at a fresh copy of '
+                       'your sandbox and gives you a spreadsheet to check.'), w.HBox([kinds, run]), status)
+
+    ask_lab_code(on_start, 'Start the sandbox', choices,
+                 'Paste your lab code (from your Moodle profile), leave the AI model on the first choice, and press <b>Start the sandbox</b>.')
