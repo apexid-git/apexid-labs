@@ -138,8 +138,28 @@ def show(rows=None, text=None, columns=None):
         display(HTML(html_table(rows, columns)))
 
 
+def saved_message(filename):
+    """What to tell the learner after a file is saved. In Kaggle a file is saved inside the notebook, not on the
+    learner's computer, so the second step (download it from the Output panel) has to be spelled out every time."""
+    try:
+        from google.colab import files
+        files.download(filename)
+        return (f'<div style="border:2px solid #111;border-radius:10px;padding:8px 12px;margin:6px 0">'
+                f'<b>Downloading {filename}.</b> Your browser saves it in your Downloads folder. If nothing happens, '
+                f'open the folder icon on the left of Colab, find {filename}, click its ⋮ menu and choose Download.</div>')
+    except Exception:
+        return (f'<div style="border:2px solid #111;border-radius:10px;padding:8px 12px;margin:6px 0;background:#fff8d6">'
+                f'<b>Saved {filename} inside the notebook. It is not on your computer yet.</b> To download it:'
+                f'<ol style="margin:4px 0 0 18px"><li>On the right of Kaggle, find the <b>Output</b> section (if the panel is '
+                f'closed, open it with the arrow at the right edge of the page).</li>'
+                f'<li>Open <b>/kaggle/working</b> if it is folded, and find <b>{filename}</b>.</li>'
+                f'<li>Hover over it, click the ⋮ menu (three dots) or the download arrow, and choose <b>Download</b>. It goes to '
+                f'your computer\'s Downloads folder.</li></ol>'
+                f'In Colab: the folder icon on the left, then the file\'s ⋮ menu, then Download.</div>')
+
+
 def save_csv(filename, rows):
-    """Saves rows as a CSV file (opens in Excel, Google Sheets or LibreOffice) and offers it as a download."""
+    """Saves rows as a CSV file (opens in Excel, Google Sheets or LibreOffice) and tells the learner how to get it."""
     import csv
     import io
     buf = io.StringIO()
@@ -148,9 +168,4 @@ def save_csv(filename, rows):
     w.writerows(rows)
     with open(filename, 'w', encoding='utf-8-sig', newline='') as f:   # utf-8-sig so Excel shows Urdu and Polish.
         f.write(buf.getvalue())
-    try:
-        from google.colab import files
-        files.download(filename)
-        return f'Downloading {filename}.'
-    except Exception:
-        return f'Saved {filename}. In Kaggle, find it under Output in the right-hand panel; in Colab, in the folder icon.'
+    return saved_message(filename)

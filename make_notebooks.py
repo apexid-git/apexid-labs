@@ -116,8 +116,9 @@ customers that only your lab code produces. Test only this sandbox: never try th
 3. The first time, the AI model downloads: three to five minutes. Numbered messages tell you what's happening.
 4. When it says **"Your sandbox is ready"**, scroll down to the chat window and follow the lab page in Moodle.
 
-**When you've finished,** press **Download session log (CSV)** under the chat, then, in Kaggle, open the **Output**
-panel on the right (or the folder icon in Colab) if the file doesn't download by itself. Stop the session to save your
+**When you've finished,** press **Save session log (CSV)** under the chat. The file is saved inside the notebook,
+not on your computer: in Kaggle, open **Output** in the right-hand panel, find the file under /kaggle/working, and
+choose **Download** from its ⋮ menu (in Colab: the folder icon on the left). Then stop the session to save your
 GPU hours: Kaggle, the power button at the top right; Colab, Runtime → Disconnect and delete runtime.
 """),
     helpers('aquaassist.py'),
@@ -148,7 +149,8 @@ for name, title, week, fn, extra in [
 
 {extra}
 """ + HOW_TO_RUN + """
-3. Follow the numbered parts that appear, side by side with the lab page in Moodle. Download the files it offers: they
+3. Follow the numbered parts that appear, side by side with the lab page in Moodle. When the lab saves a file, it's
+   saved inside the notebook: download it from **Output** in Kaggle's right-hand panel (⋮ menu → Download). The files
    go with your task.
 
 On the code track, open the folded cells to read every line: the emails, the features and both models are written out

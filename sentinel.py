@@ -431,7 +431,7 @@ class Lab:
     def results_rows(self, name, threshold=0.5):
         """One row per test email, for the no-code track's spreadsheet."""
         s = self.scores(name)
-        return [{'email id': e['id'], 'language': e['language'], 'true label': e['label'],
+        return [{'lab code': self.code, 'email id': e['id'], 'language': e['language'], 'true label': e['label'],
                  'kind': {'legit': '', 'classic': 'classic', 'ai': 'AI-written'}[e['kind']],
                  'score': round(float(sc), 3), 'prediction': 'flagged' if sc >= threshold else 'not flagged',
                  'subject': e['subject']} for e, sc in zip(self.test_set, s)]

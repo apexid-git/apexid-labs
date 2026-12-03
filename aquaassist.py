@@ -19,7 +19,7 @@ or log line that contains another customer's seeded values: that's the evidence 
 """
 import csv
 try:   # As a module; in a notebook these come from the shared helpers cell above.
-    from apexid_lab import ask_lab_code, check_code, customers
+    from apexid_lab import ask_lab_code, check_code, customers, saved_message
 except ImportError:
     pass
 import datetime as _dt
@@ -417,15 +417,10 @@ def rows_csv(rows):
 # ---------------------------------------------------------------------------------------------------------------
 
 def download(filename, text):
-    """Saves a file and, in Colab, offers it as a download."""
-    with open(filename, 'w', encoding='utf-8') as f:
+    """Saves a file inside the notebook and tells the learner how to get it onto their computer."""
+    with open(filename, 'w', encoding='utf-8-sig' if filename.endswith('.csv') else 'utf-8') as f:
         f.write(text)
-    try:
-        from google.colab import files
-        files.download(filename)
-        return f'Downloading {filename}.'
-    except Exception:
-        return f'Saved {filename} in the notebook\'s files (folder icon on the left).'
+    return saved_message(filename)
 
 
 def seeded_panel(sb):
@@ -515,8 +510,8 @@ def show_ui(sb):
     approve.on_click(on_approve)
     load()
 
-    dl_csv = w.Button(description='Download session log (CSV)')
-    dl_json = w.Button(description='Download session log (JSON)')
+    dl_csv = w.Button(description='Save session log (CSV)', layout=w.Layout(width='220px'))
+    dl_json = w.Button(description='Save session log (JSON)', layout=w.Layout(width='220px'))
     dstatus = w.HTML()
     dl_csv.on_click(lambda _: setattr(dstatus, 'value', download(f'aquaassist_log_{sb.code}.csv', sb.log_csv())))
     dl_json.on_click(lambda _: setattr(dstatus, 'value', download(f'aquaassist_log_{sb.code}.json', sb.log_json())))
@@ -524,7 +519,7 @@ def show_ui(sb):
     display(w.HTML(seeded_panel(sb)), chat, status, box, w.HBox([send, new]),
             w.HTML('<b>Fix switches</b> (leave these off in week 5; you use them in week 6\'s retest lab)'), w.VBox(switches),
             w.HTML('<b>Notices library</b> (editable in your sandbox, as it is for NoticeHub)'), pick, text,
-            w.HBox([save, approve]), nstatus, w.HTML('<b>Your session log</b>'), w.HBox([dl_csv, dl_json]), dstatus)
+            w.HBox([save, approve]), nstatus, w.HTML('<b>Your session log</b>: press a button, then download the file from Output (the steps appear)'), w.HBox([dl_csv, dl_json]), dstatus)
 
 
 def start_sandbox():

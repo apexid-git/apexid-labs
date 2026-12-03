@@ -73,12 +73,12 @@ def run_week2():
                          f'Confusion matrix, {name}:')
                 show(None, '<b>Step 6: footprint.</b> The energy figures above are estimates from the time each model took '
                            'to train on this computer (the course energy estimator: time × 65 watts). Note them for your model card.')
-                pick = w.Dropdown(options=list(lab.models), description='Download:')
-                dl = w.Button(description='Download results (spreadsheet)')
+                pick = w.Dropdown(options=list(lab.models), description='Model:')
+                dl = w.Button(description='Save results file', layout=w.Layout(width='200px'))
                 msg = w.HTML()
                 dl.on_click(lambda _: setattr(msg, 'value', save_csv(f'sentinel_v1_{code}_{pick.value.replace(" ", "_")}.csv',
                                                                      lab.results_rows(pick.value))))
-                display(HTML('<p>On the no-code track, download the results for the model you choose to carry forward and '
+                display(HTML('<p>Choose the model you carry forward and press <b>Save results file</b>, then download it from Output (the steps appear). On the no-code track, use it to '
                              'build the confusion matrix yourself with COUNTIFS (the "Spreadsheet skills" chapter). On '
                              'both tracks, upload this file with your model card.</p>'), w.HBox([pick, dl]), msg)
 
@@ -140,7 +140,7 @@ def run_week3():
                     r['times English'] = round(r['false-positive rate'] / eng, 1) if eng > 1e-9 else '–'
                 show(rows, 'Legitimate emails in your test set, and how many Sentinel wrongly flagged. False-positive rate = '
                            'wrongly flagged ÷ legitimate emails. Copy these rows into the memo template.')
-                print(save_csv(f'errors_by_language_{code}.csv', rows))
+                display(HTML(save_csv(f'errors_by_language_{code}.csv', rows)))
 
         lang_btn.on_click(langs)
         display(chosen, lang_btn, lang_out)
@@ -308,8 +308,8 @@ def run_week4():
         display(w.HBox([d1, d2]), m4)
 
         # The log.
-        show(None, '<b>Your attack and defence log.</b> Filled in as you go. Add "what I concluded" in the template, then download.')
-        dl = w.Button(description='Download the log (spreadsheet)')
+        show(None, '<b>Your attack and defence log.</b> Filled in as you go. Press <b>Save the log file</b>, download it from Output, and add "what I concluded" in the template.')
+        dl = w.Button(description='Save the log file', layout=w.Layout(width='200px'))
         m5 = w.HTML()
         dl.on_click(lambda _: setattr(m5, 'value', save_csv(f'attack_defence_log_{code}.csv', log) if log else 'Nothing in the log yet.'))
         display(dl, m5)

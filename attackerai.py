@@ -90,14 +90,14 @@ def run_attacker_ai():
                     print(f'Nothing in the pack mentions "{term.value}". If a claim depends on it, mark the claim hallucinated.')
 
         search.on_click(look)
-        dl = w.Button(description='Download my AI log (spreadsheet)')
+        dl = w.Button(description='Save my AI log file', layout=w.Layout(width='200px'))
         msg = w.HTML()
         dl.on_click(lambda _: setattr(msg, 'value', save_csv(f'attacker_ai_log_{code}.csv', log) if log else 'Ask the AI first.'))
         display(HTML('<p><b>Step 1: prompt the AI.</b> The exposure pack is attached automatically. You can edit the prompt.</p>'),
                 prompt, ask, answer,
                 HTML('<p><b>Step 3: check every claim.</b> Search the pack for the evidence each claim quotes.</p>'),
                 w.HBox([term, search]), found,
-                HTML('<p><b>Your AI log.</b> Download it, mark each claim true, false or unverified, and say how you checked.</p>'),
+                HTML('<p><b>Your AI log.</b> Press <b>Save my AI log file</b>, download it from Output, then mark each claim true, false or unverified and say how you checked.</p>'),
                 dl, msg)
 
     ask_lab_code(start, 'Start the challenge', list(MODELS) + ['Practice mode (no AI model)'],
